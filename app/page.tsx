@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 interface Task {
   id: string;
   text: string;
+  description?: string;
   completed: boolean;
   createdAt: number;
 }
@@ -12,8 +13,11 @@ interface Task {
 export default function TaskManager() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [newTask, setNewTask] = useState("");
+  const [newDescription, setNewDescription] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
 
   // Load tasks from localStorage
@@ -39,12 +43,14 @@ export default function TaskManager() {
     const task: Task = {
       id: Date.now().toString(),
       text: newTask.trim(),
+      description: newDescription.trim() || undefined,
       completed: false,
       createdAt: Date.now(),
     };
 
     setTasks([task, ...tasks]);
     setNewTask("");
+    setNewDescription("");
   };
 
   const deleteTask = (id: string) => {
@@ -62,22 +68,35 @@ export default function TaskManager() {
   const startEdit = (task: Task) => {
     setEditingId(task.id);
     setEditText(task.text);
+    setEditDescription(task.description || "");
   };
 
   const saveEdit = () => {
     if (!editText.trim()) return;
     setTasks(
       tasks.map((task) =>
-        task.id === editingId ? { ...task, text: editText.trim() } : task,
+        task.id === editingId
+          ? {
+              ...task,
+              text: editText.trim(),
+              description: editDescription.trim() || undefined,
+            }
+          : task,
       ),
     );
     setEditingId(null);
     setEditText("");
+    setEditDescription("");
   };
 
   const cancelEdit = () => {
     setEditingId(null);
     setEditText("");
+    setEditDescription("");
+  };
+
+  const toggleExpand = (id: string) => {
+    setExpandedId(expandedId === id ? null : id);
   };
 
   const activeTasks = tasks.filter((t) => !t.completed);
@@ -114,13 +133,22 @@ export default function TaskManager() {
             animation: "fadeInUp 0.8s ease-out 0.1s backwards",
           }}
         >
-          <input
-            type="text"
-            value={newTask}
-            onChange={(e) => setNewTask(e.target.value)}
-            placeholder="What needs to be done?"
-            style={styles.input}
-          />
+          <div style={styles.formInputs}>
+            <input
+              type="text"
+              value={newTask}
+              onChange={(e) => setNewTask(e.target.value)}
+              placeholder="What needs to be done?"
+              style={styles.input}
+            />
+            <textarea
+              value={newDescription}
+              onChange={(e) => setNewDescription(e.target.value)}
+              placeholder="Add a description (optional)"
+              style={styles.textarea}
+              rows={2}
+            />
+          </div>
           <button type="submit" style={styles.addButton}>
             <span style={styles.addIcon}>+</span>
             Add Task
@@ -143,13 +171,17 @@ export default function TaskManager() {
                   task={task}
                   index={index}
                   isEditing={editingId === task.id}
+                  isExpanded={expandedId === task.id}
                   editText={editText}
+                  editDescription={editDescription}
                   onEdit={startEdit}
                   onSave={saveEdit}
                   onCancel={cancelEdit}
                   onEditTextChange={setEditText}
+                  onEditDescriptionChange={setEditDescription}
                   onToggle={toggleComplete}
                   onDelete={deleteTask}
+                  onToggleExpand={toggleExpand}
                 />
               ))}
             </div>
@@ -172,13 +204,17 @@ export default function TaskManager() {
                   task={task}
                   index={index}
                   isEditing={editingId === task.id}
+                  isExpanded={expandedId === task.id}
                   editText={editText}
+                  editDescription={editDescription}
                   onEdit={startEdit}
                   onSave={saveEdit}
                   onCancel={cancelEdit}
                   onEditTextChange={setEditText}
+                  onEditDescriptionChange={setEditDescription}
                   onToggle={toggleComplete}
                   onDelete={deleteTask}
+                  onToggleExpand={toggleExpand}
                 />
               ))}
             </div>
@@ -207,26 +243,34 @@ interface TaskCardProps {
   task: Task;
   index: number;
   isEditing: boolean;
+  isExpanded: boolean;
   editText: string;
+  editDescription: string;
   onEdit: (task: Task) => void;
   onSave: () => void;
   onCancel: () => void;
   onEditTextChange: (text: string) => void;
+  onEditDescriptionChange: (text: string) => void;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
+  onToggleExpand: (id: string) => void;
 }
 
 function TaskCard({
   task,
   index,
   isEditing,
+  isExpanded,
   editText,
+  editDescription,
   onEdit,
   onSave,
   onCancel,
   onEditTextChange,
+  onEditDescriptionChange,
   onToggle,
   onDelete,
+  onToggleExpand,
 }: TaskCardProps) {
   const [isHovered, setIsHovered] = useState(false);
 
@@ -239,11 +283,18 @@ function TaskCard({
         boxShadow: isHovered
           ? "0 8px 24px rgba(45, 45, 42, 0.15)"
           : "0 2px 8px rgba(45, 45, 42, 0.08)",
+        flexDirection: isExpanded && task.description ? "column" : "row",
+        alignItems: isExpanded && task.description ? "stretch" : "center",
       }}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      <div style={styles.taskContent}>
+      <div
+        style={{
+          ...styles.taskContent,
+          width: isExpanded && task.description ? "100%" : "auto",
+        }}
+      >
         <button
           onClick={() => onToggle(task.id)}
           style={{
@@ -267,9 +318,16 @@ function TaskCard({
               style={styles.editInput}
               autoFocus
               onKeyDown={(e) => {
-                if (e.key === "Enter") onSave();
+                if (e.key === "Enter" && !e.shiftKey) onSave();
                 if (e.key === "Escape") onCancel();
               }}
+            />
+            <textarea
+              value={editDescription}
+              onChange={(e) => onEditDescriptionChange(e.target.value)}
+              placeholder="Add a description (optional)"
+              style={styles.editTextarea}
+              rows={3}
             />
             <div style={styles.editActions}>
               <button onClick={onSave} style={styles.saveButton}>
@@ -281,20 +339,61 @@ function TaskCard({
             </div>
           </div>
         ) : (
-          <span
-            style={{
-              ...styles.taskText,
-              textDecoration: task.completed ? "line-through" : "none",
-              opacity: task.completed ? 0.6 : 1,
-            }}
-          >
-            {task.text}
-          </span>
+          <div style={styles.taskTextContainer}>
+            <span
+              style={{
+                ...styles.taskText,
+                textDecoration: task.completed ? "line-through" : "none",
+                opacity: task.completed ? 0.6 : 1,
+              }}
+              onClick={() => onToggleExpand(task.id)}
+            >
+              {task.text}
+            </span>
+            {task.description && (
+              <button
+                onClick={() => onToggleExpand(task.id)}
+                style={styles.expandButton}
+                aria-label={isExpanded ? "Collapse" : "Expand"}
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  style={{
+                    transform: isExpanded ? "rotate(180deg)" : "rotate(0deg)",
+                    transition: "transform 0.2s ease",
+                  }}
+                >
+                  <path
+                    d="M4 6L8 10L12 6"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+            )}
+          </div>
         )}
       </div>
 
+      {isExpanded && task.description && !isEditing && (
+        <div style={styles.descriptionContainer}>
+          <p style={styles.descriptionText}>{task.description}</p>
+        </div>
+      )}
+
       {!isEditing && (
-        <div style={styles.taskActions}>
+        <div
+          style={{
+            ...styles.taskActions,
+            alignSelf: isExpanded && task.description ? "flex-end" : "center",
+            marginTop: isExpanded && task.description ? "12px" : "0",
+          }}
+        >
           <button
             onClick={() => onEdit(task)}
             style={styles.actionButton}
@@ -415,12 +514,17 @@ const styles: { [key: string]: React.CSSProperties } = {
     marginBottom: "56px",
     display: "flex",
     gap: "16px",
-    alignItems: "stretch",
+    alignItems: "flex-start",
     flexWrap: "wrap",
   },
-  input: {
+  formInputs: {
     flex: 1,
     minWidth: "300px",
+    display: "flex",
+    flexDirection: "column",
+    gap: "12px",
+  },
+  input: {
     padding: "20px 24px",
     fontSize: "18px",
     fontFamily: "'Outfit', sans-serif",
@@ -431,6 +535,20 @@ const styles: { [key: string]: React.CSSProperties } = {
     outline: "none",
     boxShadow: "0 2px 8px var(--shadow)",
     transition: "all 0.3s ease",
+  },
+  textarea: {
+    padding: "16px 24px",
+    fontSize: "16px",
+    fontFamily: "'Outfit', sans-serif",
+    border: "2px solid transparent",
+    borderRadius: "12px",
+    background: "var(--warm-white)",
+    color: "var(--charcoal)",
+    outline: "none",
+    boxShadow: "0 2px 8px var(--shadow)",
+    transition: "all 0.3s ease",
+    resize: "vertical",
+    minHeight: "60px",
   },
   addButton: {
     padding: "20px 32px",
@@ -507,12 +625,48 @@ const styles: { [key: string]: React.CSSProperties } = {
     fontSize: "16px",
     fontWeight: "bold",
   },
+  taskTextContainer: {
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+    flex: 1,
+    cursor: "pointer",
+  },
   taskText: {
     fontSize: "18px",
     color: "var(--charcoal)",
     fontWeight: 400,
     lineHeight: 1.5,
     transition: "all 0.3s ease",
+    wordBreak: "break-word",
+    flex: 1,
+  },
+  expandButton: {
+    width: "24px",
+    height: "24px",
+    border: "none",
+    borderRadius: "4px",
+    background: "transparent",
+    color: "var(--sage)",
+    cursor: "pointer",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    transition: "all 0.2s ease",
+    padding: 0,
+    flexShrink: 0,
+  },
+  descriptionContainer: {
+    marginTop: "12px",
+    paddingTop: "12px",
+    borderTop: "1px solid rgba(163, 177, 138, 0.2)",
+  },
+  descriptionText: {
+    fontSize: "15px",
+    color: "var(--charcoal)",
+    opacity: 0.8,
+    lineHeight: 1.6,
+    whiteSpace: "pre-wrap",
     wordBreak: "break-word",
   },
   taskActions: {
@@ -550,6 +704,19 @@ const styles: { [key: string]: React.CSSProperties } = {
     background: "var(--warm-white)",
     color: "var(--charcoal)",
     outline: "none",
+  },
+  editTextarea: {
+    width: "100%",
+    padding: "12px 16px",
+    fontSize: "15px",
+    fontFamily: "'Outfit', sans-serif",
+    border: "2px solid var(--sage)",
+    borderRadius: "8px",
+    background: "var(--warm-white)",
+    color: "var(--charcoal)",
+    outline: "none",
+    resize: "vertical",
+    minHeight: "80px",
   },
   editActions: {
     display: "flex",
