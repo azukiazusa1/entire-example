@@ -18,6 +18,7 @@ export default function TaskManager() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
   const [editDescription, setEditDescription] = useState("");
+  const [editValidationError, setEditValidationError] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
 
@@ -41,7 +42,12 @@ export default function TaskManager() {
     e.preventDefault();
 
     if (!newTask.trim()) {
-      setValidationError("Please enter a task title.");
+      setValidationError("Enter a task title.");
+      return;
+    }
+
+    if (newTask.trim().length > 20) {
+      setValidationError("Title must be 20 characters or less.");
       return;
     }
 
@@ -78,7 +84,16 @@ export default function TaskManager() {
   };
 
   const saveEdit = () => {
-    if (!editText.trim()) return;
+    if (!editText.trim()) {
+      setEditValidationError("タスクのタイトルを入力してください");
+      return;
+    }
+
+    if (editText.trim().length > 20) {
+      setEditValidationError("タイトルは20文字以内で入力してください");
+      return;
+    }
+
     setTasks(
       tasks.map((task) =>
         task.id === editingId
@@ -93,12 +108,14 @@ export default function TaskManager() {
     setEditingId(null);
     setEditText("");
     setEditDescription("");
+    setEditValidationError("");
   };
 
   const cancelEdit = () => {
     setEditingId(null);
     setEditText("");
     setEditDescription("");
+    setEditValidationError("");
   };
 
   const toggleExpand = (id: string) => {
@@ -141,21 +158,36 @@ export default function TaskManager() {
         >
           <div style={styles.formInputs}>
             <div style={styles.inputWrapper}>
-              <input
-                type="text"
-                value={newTask}
-                onChange={(e) => {
-                  setNewTask(e.target.value);
-                  if (validationError) setValidationError("");
-                }}
-                placeholder="What needs to be done?"
-                style={{
-                  ...styles.input,
-                  borderColor: validationError
-                    ? "var(--terracotta)"
-                    : "transparent",
-                }}
-              />
+              <div style={styles.inputWithCounter}>
+                <input
+                  type="text"
+                  value={newTask}
+                  onChange={(e) => {
+                    setNewTask(e.target.value);
+                    if (validationError) setValidationError("");
+                  }}
+                  placeholder="What needs to be done?"
+                  style={{
+                    ...styles.input,
+                    borderColor: validationError
+                      ? "var(--terracotta)"
+                      : "transparent",
+                  }}
+                />
+                <span
+                  style={{
+                    ...styles.charCounter,
+                    color:
+                      newTask.length > 20
+                        ? "var(--terracotta)"
+                        : newTask.length > 15
+                          ? "var(--copper)"
+                          : "var(--sage)",
+                  }}
+                >
+                  {newTask.length} / 20
+                </span>
+              </div>
               {validationError && (
                 <p style={styles.errorMessage}>{validationError}</p>
               )}
@@ -193,11 +225,13 @@ export default function TaskManager() {
                   isExpanded={expandedId === task.id}
                   editText={editText}
                   editDescription={editDescription}
+                  editValidationError={editValidationError}
                   onEdit={startEdit}
                   onSave={saveEdit}
                   onCancel={cancelEdit}
                   onEditTextChange={setEditText}
                   onEditDescriptionChange={setEditDescription}
+                  onEditValidationErrorChange={setEditValidationError}
                   onToggle={toggleComplete}
                   onDelete={deleteTask}
                   onToggleExpand={toggleExpand}
@@ -226,11 +260,13 @@ export default function TaskManager() {
                   isExpanded={expandedId === task.id}
                   editText={editText}
                   editDescription={editDescription}
+                  editValidationError={editValidationError}
                   onEdit={startEdit}
                   onSave={saveEdit}
                   onCancel={cancelEdit}
                   onEditTextChange={setEditText}
                   onEditDescriptionChange={setEditDescription}
+                  onEditValidationErrorChange={setEditValidationError}
                   onToggle={toggleComplete}
                   onDelete={deleteTask}
                   onToggleExpand={toggleExpand}
@@ -265,11 +301,13 @@ interface TaskCardProps {
   isExpanded: boolean;
   editText: string;
   editDescription: string;
+  editValidationError: string;
   onEdit: (task: Task) => void;
   onSave: () => void;
   onCancel: () => void;
   onEditTextChange: (text: string) => void;
   onEditDescriptionChange: (text: string) => void;
+  onEditValidationErrorChange: (error: string) => void;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
   onToggleExpand: (id: string) => void;
@@ -282,11 +320,13 @@ function TaskCard({
   isExpanded,
   editText,
   editDescription,
+  editValidationError,
   onEdit,
   onSave,
   onCancel,
   onEditTextChange,
   onEditDescriptionChange,
+  onEditValidationErrorChange,
   onToggle,
   onDelete,
   onToggleExpand,
@@ -330,17 +370,45 @@ function TaskCard({
 
         {isEditing ? (
           <div style={styles.editContainer}>
-            <input
-              type="text"
-              value={editText}
-              onChange={(e) => onEditTextChange(e.target.value)}
-              style={styles.editInput}
-              autoFocus
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) onSave();
-                if (e.key === "Escape") onCancel();
-              }}
-            />
+            <div style={styles.editInputWrapper}>
+              <div style={styles.inputWithCounter}>
+                <input
+                  type="text"
+                  value={editText}
+                  onChange={(e) => {
+                    onEditTextChange(e.target.value);
+                    if (editValidationError) onEditValidationErrorChange("");
+                  }}
+                  style={{
+                    ...styles.editInput,
+                    borderColor: editValidationError
+                      ? "var(--terracotta)"
+                      : "var(--forest)",
+                  }}
+                  autoFocus
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) onSave();
+                    if (e.key === "Escape") onCancel();
+                  }}
+                />
+                <span
+                  style={{
+                    ...styles.charCounter,
+                    color:
+                      editText.length > 20
+                        ? "var(--terracotta)"
+                        : editText.length > 15
+                          ? "var(--copper)"
+                          : "var(--sage)",
+                  }}
+                >
+                  {editText.length} / 20
+                </span>
+              </div>
+              {editValidationError && (
+                <p style={styles.errorMessage}>{editValidationError}</p>
+              )}
+            </div>
             <textarea
               value={editDescription}
               onChange={(e) => onEditDescriptionChange(e.target.value)}
@@ -548,8 +616,23 @@ const styles: { [key: string]: React.CSSProperties } = {
     flexDirection: "column",
     gap: "8px",
   },
+  inputWithCounter: {
+    position: "relative",
+    display: "flex",
+    alignItems: "center",
+  },
+  charCounter: {
+    position: "absolute",
+    right: "20px",
+    fontSize: "13px",
+    fontWeight: 500,
+    letterSpacing: "0.03em",
+    pointerEvents: "none",
+    transition: "color 0.3s ease",
+  },
   input: {
-    padding: "20px 24px",
+    width: "100%",
+    padding: "20px 80px 20px 24px",
     fontSize: "18px",
     fontFamily: "'Outfit', sans-serif",
     border: "2px solid transparent",
@@ -727,9 +810,14 @@ const styles: { [key: string]: React.CSSProperties } = {
     flexDirection: "column",
     gap: "12px",
   },
+  editInputWrapper: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "8px",
+  },
   editInput: {
     width: "100%",
-    padding: "12px 16px",
+    padding: "12px 80px 12px 16px",
     fontSize: "18px",
     fontFamily: "'Outfit', sans-serif",
     border: "2px solid var(--forest)",
