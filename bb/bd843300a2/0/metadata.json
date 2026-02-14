@@ -1,0 +1,33 @@
+{
+  "cli_version": "0.4.4",
+  "checkpoint_id": "bbbd843300a2",
+  "session_id": "3bada36b-855b-41fb-adc0-7ba0333b7e43",
+  "strategy": "manual-commit",
+  "created_at": "2026-02-14T04:51:49.324973Z",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "app/components/TaskCard.tsx",
+    "app/page.tsx",
+    "app/types/Task.ts"
+  ],
+  "agent": "Claude Code",
+  "transcript_identifier_at_start": "0761b05b-1318-4e42-a5b5-402594bd89e5",
+  "token_usage": {
+    "input_tokens": 90,
+    "cache_creation_tokens": 33781,
+    "cache_read_tokens": 459728,
+    "output_tokens": 415,
+    "api_call_count": 11
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-02-14T04:51:49.227688Z",
+    "agent_lines": 434,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 434,
+    "agent_percentage": 100
+  },
+  "transcript_path": ".claude/projects/-Users-asai-sandbox-entire-example/3bada36b-855b-41fb-adc0-7ba0333b7e43.jsonl"
+}
