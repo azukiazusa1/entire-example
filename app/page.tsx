@@ -14,6 +14,7 @@ export default function TaskManager() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [newTask, setNewTask] = useState("");
   const [newDescription, setNewDescription] = useState("");
+  const [validationError, setValidationError] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
   const [editDescription, setEditDescription] = useState("");
@@ -38,7 +39,11 @@ export default function TaskManager() {
 
   const addTask = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!newTask.trim()) return;
+
+    if (!newTask.trim()) {
+      setValidationError("Please enter a task title.");
+      return;
+    }
 
     const task: Task = {
       id: Date.now().toString(),
@@ -51,6 +56,7 @@ export default function TaskManager() {
     setTasks([task, ...tasks]);
     setNewTask("");
     setNewDescription("");
+    setValidationError("");
   };
 
   const deleteTask = (id: string) => {
@@ -134,13 +140,26 @@ export default function TaskManager() {
           }}
         >
           <div style={styles.formInputs}>
-            <input
-              type="text"
-              value={newTask}
-              onChange={(e) => setNewTask(e.target.value)}
-              placeholder="What needs to be done?"
-              style={styles.input}
-            />
+            <div style={styles.inputWrapper}>
+              <input
+                type="text"
+                value={newTask}
+                onChange={(e) => {
+                  setNewTask(e.target.value);
+                  if (validationError) setValidationError("");
+                }}
+                placeholder="What needs to be done?"
+                style={{
+                  ...styles.input,
+                  borderColor: validationError
+                    ? "var(--terracotta)"
+                    : "transparent",
+                }}
+              />
+              {validationError && (
+                <p style={styles.errorMessage}>{validationError}</p>
+              )}
+            </div>
             <textarea
               value={newDescription}
               onChange={(e) => setNewDescription(e.target.value)}
@@ -524,6 +543,11 @@ const styles: { [key: string]: React.CSSProperties } = {
     flexDirection: "column",
     gap: "12px",
   },
+  inputWrapper: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "8px",
+  },
   input: {
     padding: "20px 24px",
     fontSize: "18px",
@@ -535,6 +559,15 @@ const styles: { [key: string]: React.CSSProperties } = {
     outline: "none",
     boxShadow: "0 2px 8px var(--shadow)",
     transition: "all 0.3s ease",
+  },
+  errorMessage: {
+    fontSize: "14px",
+    color: "var(--terracotta)",
+    fontWeight: 500,
+    marginTop: "4px",
+    marginLeft: "4px",
+    animation: "fadeInUp 0.3s ease-out",
+    letterSpacing: "0.02em",
   },
   textarea: {
     padding: "16px 24px",
